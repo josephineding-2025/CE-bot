@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tour Queue Kiosk</title>
+  <link rel="stylesheet" href="/assets/kiosk.css">
+</head>
+<body>
+  <main class="kiosk">
+    <header class="head">
+      <h1 id="title"></h1>
+      <div class="wait" id="wait" hidden>
+        <span id="wait-label"></span>
+        <b class="num" id="wait-value"></b>
+      </div>
+    </header>
+
+    <section class="center">
+      <div class="code-wrap" id="code-wrap" hidden>
+        <div class="code num" id="code"></div>
+        <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="ring-track" cx="50" cy="50" r="44"></circle>
+          <circle class="ring-fill" id="ring" cx="50" cy="50" r="44"></circle>
+          <text class="ring-text num" id="seconds" x="50" y="50"></text>
+        </svg>
+      </div>
+      <div class="closed" id="closed" hidden>
+        <div class="closed-title" id="closed-title"></div>
+        <div class="closed-sub" id="closed-sub"></div>
+      </div>
+    </section>
+
+    <aside class="calling">
+      <h2 id="calling-label"></h2>
+      <div class="calling-numbers num" id="calling"></div>
+    </aside>
+
+    <footer class="foot" id="foot">
+      <ol class="steps" id="steps"></ol>
+      <img class="qr" id="qr" alt="">
+    </footer>
+  </main>
+  <script src="/assets/kiosk.js"></script>
+</body>
+</html>

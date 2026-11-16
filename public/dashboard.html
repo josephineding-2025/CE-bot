@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tour Queue</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <div class="offline" id="offline" hidden>Reconnecting…</div>
+  <header class="topbar">
+    <h1>Tour Queue</h1>
+    <span class="day" id="day"></span>
+    <span class="spacer"></span>
+    <div class="meter" id="meter"></div>
+    <span id="registration"></span>
+    <button class="btn" id="toggle-registration" type="button"></button>
+    <form method="post" action="/logout"><button class="btn" type="submit">Sign out</button></form>
+  </header>
+
+  <div class="banner" id="reopen" hidden></div>
+
+  <main class="layout">
+    <div class="stack">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Facilitators</h2>
+          <span class="spacer"></span>
+          <span class="sub" id="served"></span>
+          <button class="btn small" data-action="facilitator-add" type="button">Add</button>
+        </div>
+        <div class="slots" id="slots"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Queue</h2>
+          <span class="sub" id="queue-count"></span>
+          <span class="spacer"></span>
+          <span class="select-summary" id="selection"></span>
+          <button class="btn small" id="reset-selection" type="button">Reset</button>
+        </div>
+        <ul class="queue" id="queue"></ul>
+      </section>
+
+      <section class="panel" id="missed-panel" hidden>
+        <div class="panel-head"><h2>No-shows</h2></div>
+        <ul class="queue" id="missed"></ul>
+      </section>
+    </div>
+
+    <aside class="panel">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="add" aria-selected="true" type="button">Add group</button>
+        <button class="tab" role="tab" data-tab="broadcast" aria-selected="false" type="button">Broadcast</button>
+        <button class="tab" role="tab" data-tab="settings" aria-selected="false" type="button">Settings</button>
+        <button class="tab" role="tab" data-tab="log" aria-selected="false" type="button">Log</button>
+      </div>
+
+      <form class="tab-panel" data-panel="add" id="add-form">
+        <label class="field"><span>Leader name</span><input class="input" name="leaderName" required maxlength="50"></label>
+        <div class="grid-2">
+          <label class="field"><span>Pax</span><input class="input num" name="pax" type="number" min="1" max="100" value="1" required></label>
+          <label class="field"><span>Phone (optional)</span><input class="input" name="phone" type="tel" maxlength="20"></label>
+        </div>
+        <button class="btn primary block" type="submit">Add to queue</button>
+      </form>
+
+      <form class="tab-panel" data-panel="broadcast" id="broadcast-form" hidden>
+        <textarea class="input" name="text" required maxlength="1000" placeholder="Tours are paused because of rain. We will message you when we resume."></textarea>
+        <p class="warn-note">Goes to all <b id="broadcast-reach">0 groups</b> waiting or called, marked “[Broadcasted message to all]”. It cannot be unsent.</p>
+        <button class="btn primary block" type="submit" id="broadcast-send">Send</button>
+      </form>
+
+      <form class="tab-panel" data-panel="settings" id="settings-form" hidden>
+        <div class="grid-2">
+          <label class="field"><span>Batch size</span><input class="input num" name="batchThreshold" type="number" min="1" max="100" required></label>
+          <label class="field"><span>Tour (min)</span><input class="input num" name="tourMinutes" type="number" min="5" max="240" required></label>
+          <label class="field"><span>Changeover (min)</span><input class="input num" name="bufferMinutes" type="number" min="0" max="120" required></label>
+          <label class="field"><span>Opens</span><input class="input num" name="openTime" type="time" required></label>
+          <label class="field"><span>Closes</span><input class="input num" name="closeTime" type="time" required></label>
+          <label class="field"><span>Reminder (min before)</span><input class="input num" name="reminderLeadMinutes" type="number" min="0" max="120" required></label>
+        </div>
+        <button class="btn primary block" type="submit">Save</button>
+        <a class="kiosk-link" id="kiosk-link" target="_blank" rel="noopener"></a>
+      </form>
+
+      <div class="tab-panel" data-panel="log" hidden style="padding: 0">
+        <ul class="log" id="log"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script src="/assets/dashboard.js"></script>
+</body>
+</html>

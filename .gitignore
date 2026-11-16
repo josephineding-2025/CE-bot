@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Secrets: keep .env.example as the template
+.env
+.env.*
+!.env.example
+
+# Runtime data (SQLite database with visitor names and phone numbers)
+data/
+*.db
+*.db-*
+
+# Logs and tooling output
+*.log
+*.tsbuildinfo
+coverage/
+
+# OS and editor files
+.DS_Store
+.vscode/
+.idea/

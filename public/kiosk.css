@@ -1,0 +1,106 @@
+:root {
+  --bg: #0d1117;
+  --panel: #161b24;
+  --border: #252c38;
+  --text: #f3f5f8;
+  --muted: #8b95a5;
+  --accent: #5b8cff;
+  --calling: #ffb547;
+  --bad: #ff6b6b;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; }
+.num { font-variant-numeric: tabular-nums; }
+
+.kiosk {
+  height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 26vw, 420px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head calling'
+    'center calling'
+    'foot calling';
+  gap: clamp(16px, 2.5vw, 40px);
+  padding: clamp(20px, 3.5vw, 56px);
+}
+
+.head { grid-area: head; display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.head h1 { margin: 0; font-size: clamp(28px, 3.6vw, 56px); font-weight: 700; letter-spacing: -0.02em; }
+.wait { display: grid; justify-items: end; gap: 4px; text-align: right; }
+.wait span { color: var(--muted); font-size: clamp(13px, 1.2vw, 18px); }
+.wait b { font-size: clamp(24px, 2.8vw, 44px); font-weight: 700; }
+
+.center { grid-area: center; display: grid; place-items: center; min-height: 0; }
+.code-wrap { display: flex; align-items: center; gap: clamp(20px, 3vw, 48px); }
+.code { display: flex; gap: clamp(8px, 1.2vw, 18px); }
+.code span {
+  display: grid;
+  place-items: center;
+  width: clamp(80px, 11vw, 190px);
+  height: clamp(110px, 15vw, 250px);
+  border-radius: clamp(12px, 1.4vw, 22px);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-size: clamp(72px, 10vw, 180px);
+  font-weight: 700;
+  line-height: 1;
+}
+.ring { width: clamp(64px, 7vw, 110px); height: clamp(64px, 7vw, 110px); transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 7; }
+.ring-track { stroke: var(--border); }
+.ring-fill { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 276.46; transition: stroke 0.3s; }
+.ring-fill.low { stroke: var(--bad); }
+.ring-text {
+  fill: var(--text);
+  font-size: 28px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  transform: rotate(90deg);
+  transform-origin: 50px 50px;
+}
+
+.closed { text-align: center; }
+.closed-title { font-size: clamp(80px, 12vw, 200px); font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.closed-sub { margin-top: 16px; font-size: clamp(20px, 2.4vw, 36px); color: var(--muted); }
+
+.calling {
+  grid-area: calling;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: clamp(20px, 2.4vw, 36px);
+  border-radius: 20px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  min-height: 0;
+}
+.calling h2 { margin: 0; font-size: clamp(18px, 1.8vw, 28px); color: var(--calling); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.calling-numbers { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 12px 24px; overflow: hidden; }
+.calling-numbers span { font-size: clamp(44px, 5.6vw, 96px); font-weight: 800; line-height: 1.1; }
+.calling-numbers .none { font-size: clamp(18px, 1.8vw, 28px); font-weight: 500; color: var(--muted); }
+
+.foot { grid-area: foot; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+.foot[hidden] { display: none; }
+.steps { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { display: flex; align-items: center; gap: 12px; font-size: clamp(18px, 1.9vw, 30px); font-weight: 500; }
+.steps li::before {
+  counter-increment: step;
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.8em;
+  font-weight: 700;
+}
+.qr { width: clamp(96px, 10vw, 160px); height: auto; padding: 10px; border-radius: 12px; background: #fff; }
