@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <base href="__BASE__">
+  <title>Kiosk</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="kiosk.css">
+</head>
+<body>
+  <div class="kiosk">
+    <header class="head">
+      <h1 class="steel zh" id="title-zh"></h1>
+      <p class="latin" id="title-en"></p>
+    </header>
+
+    <main class="grid">
+      <section class="panel walkin" id="walkin">
+        <h2><span class="zh" id="walkin-zh"></span><span class="latin" id="walkin-en"></span></h2>
+        <div class="qr" id="qr-box">
+          <img id="qr" alt="QR code to join the walk-in queue" width="320" height="320">
+        </div>
+        <p class="scan"><span class="zh" id="scan-zh"></span> <span class="latin" id="scan-en"></span></p>
+        <dl class="facts" id="facts"></dl>
+        <div class="closed" id="closed" hidden>
+          <p class="closed-zh zh" id="closed-zh"></p>
+          <p class="closed-en latin" id="closed-en"></p>
+          <p class="closed-sub" id="closed-sub"></p>
+        </div>
+      </section>
+
+      <section class="panel code" id="code-panel">
+        <h2><span class="zh" id="code-zh"></span><span class="latin" id="code-en"></span></h2>
+        <div id="code-live" hidden>
+          <p class="slot-line"><span class="zh" id="slot-zh"></span> <span class="latin" id="slot-en"></span> <strong class="num" id="slot-time"></strong></p>
+          <p class="digits num" id="digits" aria-live="polite"></p>
+          <p class="hint" id="enter"></p>
+          <p class="closes"><span class="zh" id="closes-zh"></span> <span class="latin" id="closes-en"></span> <strong class="num" id="countdown"></strong></p>
+        </div>
+        <div id="code-wait" hidden>
+          <p class="wait-label"><span class="zh" id="next-zh"></span><span class="latin" id="next-en"></span></p>
+          <p class="digits num dim" id="next-time"></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="band">
+      <h2><span class="zh" id="entering-zh"></span><span class="latin" id="entering-en"></span></h2>
+      <ul class="chips" id="entering"></ul>
+      <p class="nobody" id="nobody" hidden></p>
+    </footer>
+  </div>
+  <script src="kiosk.js"></script>
+</body>
+</html>

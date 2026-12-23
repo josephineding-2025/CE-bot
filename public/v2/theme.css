@@ -1,0 +1,45 @@
+/* Shared look for the kiosk and the dashboard, taken from the event poster:
+   misty charcoal, steel-blue lettering, brass accents, serif Chinese and Latin type. */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Noto+Serif+SC:wght@400;600;700&display=swap');
+
+:root {
+  --ink-0: #121415;
+  --ink-1: #1a1d1f;
+  --ink-2: #23272a;
+  --ink-3: #2e3336;
+  --line: #3d4346;
+  --cream: #ece6d6;
+  --cream-dim: #b4ae9f;
+  --cream-faint: #7d7a70;
+  --steel: #7f9fe0;
+  --steel-deep: #2f4f98;
+  --brass: #c9a961;
+  --brass-dim: #8f783f;
+  --maroon: #7a3430;
+  --ok: #6fbf8a;
+  --warn: #e0a84e;
+  --bad: #e06c63;
+  --font-latin: 'Cinzel', 'Trajan Pro', 'Cormorant Garamond', Georgia, serif;
+  --font-zh: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  --font-body: 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  --font-num: 'Cinzel', Georgia, serif;
+  --steel-text: linear-gradient(180deg, #a9c1f2 0%, #6f93d8 48%, #2f4f98 100%);
+  font-family: var(--font-body);
+  color: var(--cream);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 700px at 78% -10%, rgb(127 159 224 / 0.12), transparent 60%),
+    radial-gradient(900px 600px at 0% 100%, rgb(201 169 97 / 0.08), transparent 60%),
+    linear-gradient(180deg, var(--ink-2), var(--ink-0));
+  background-attachment: fixed;
+}
+.zh { font-family: var(--font-zh); }
+.latin { font-family: var(--font-latin); letter-spacing: 0.06em; text-transform: uppercase; }
+.steel { background: var(--steel-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.num { font-variant-numeric: tabular-nums; }

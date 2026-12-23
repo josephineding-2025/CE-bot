@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Reception sign in</title>
+  <link rel="stylesheet" href="/dash/theme.css">
+  <link rel="stylesheet" href="/dash/dashboard.css">
+</head>
+<body class="login-page">
+  <main class="login">
+    <h1 class="steel zh">器语无声</h1>
+    <p class="latin sub">Reception</p>
+    <form method="post" action="/login">
+      <label class="field">
+        <span>Password</span>
+        <input class="input" type="password" name="password" autofocus required autocomplete="current-password">
+      </label>
+      <p class="error" id="error" hidden>Wrong password</p>
+      <button class="btn primary block" type="submit">Sign in</button>
+    </form>
+  </main>
+  <script>
+    if (new URLSearchParams(location.search).has('error')) document.getElementById('error').hidden = false;
+  </script>
+</body>
+</html>

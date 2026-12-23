@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Reception</title>
+  <link rel="stylesheet" href="/dash/theme.css">
+  <link rel="stylesheet" href="/dash/dashboard.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="steel zh brand-zh">器语无声</span>
+      <span class="latin brand-en">Reception</span>
+    </div>
+    <div class="when"><strong class="num" id="clock">--:--</strong><span id="day"></span></div>
+    <div class="switches">
+      <button class="switch" id="sw-walkin" type="button"><i></i><span>Walk-in</span><b id="sw-walkin-state"></b></button>
+      <button class="switch" id="sw-prebook" type="button"><i></i><span>Pre-booking</span><b id="sw-prebook-state"></b></button>
+    </div>
+    <div class="actions">
+      <button class="btn primary" data-open="add" type="button">Add booking</button>
+      <button class="btn" data-open="broadcast" type="button">Broadcast</button>
+      <button class="btn" data-open="settings" type="button">Settings</button>
+      <form method="post" action="/logout"><button class="btn ghost" type="submit">Sign out</button></form>
+    </div>
+  </header>
+
+  <section class="strip" id="strip"></section>
+
+  <main class="board">
+    <section class="pane slots">
+      <h2>Slots</h2>
+      <ol id="slots" class="slot-list"></ol>
+    </section>
+
+    <section class="pane detail">
+      <div class="detail-head">
+        <h2 id="detail-title">Bookings</h2>
+        <input class="input search" id="search" type="search" placeholder="Search name, #, phone (all slots)" autocomplete="off">
+      </div>
+      <div id="detail-sub" class="detail-sub"></div>
+      <div id="bookings" class="bookings"></div>
+    </section>
+
+    <aside class="pane side">
+      <h2>Walk-in queue <small id="queue-count"></small></h2>
+      <ol id="queue" class="queue"></ol>
+      <h2 class="log-title">Flagged accounts <small id="accounts-count"></small></h2>
+      <ol id="accounts" class="accounts"></ol>
+      <h2 class="log-title">Log</h2>
+      <ol id="log" class="log"></ol>
+    </aside>
+  </main>
+
+  <dialog id="dlg-add">
+    <form method="dialog" class="dlg-form" id="form-add">
+      <h3>Add booking</h3>
+      <p class="muted">For a guest without a phone. They take the next number and are tagged "no Telegram".</p>
+      <label class="field"><span>Name</span><input class="input" name="leaderName" required maxlength="50"></label>
+      <div class="row">
+        <label class="field"><span>People</span><input class="input" name="pax" type="number" min="1" value="1" required></label>
+        <label class="field"><span>Phone (optional)</span><input class="input" name="phone" type="tel" maxlength="20"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="admit"> <span>Admit now into the slot that is open or running (checked in straight away)</span></label>
+      <p class="error" data-error hidden></p>
+      <div class="dlg-actions"><button class="btn" value="cancel" formnovalidate>Close</button><button class="btn primary" value="ok">Add</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-broadcast">
+    <form method="dialog" class="dlg-form" id="form-broadcast">
+      <h3>Broadcast</h3>
+      <p class="muted">Sent once to every guest with a live booking today, on Telegram.</p>
+      <label class="field"><span>Message</span><textarea class="input" name="text" rows="4" maxlength="1000" required></textarea></label>
+      <p class="error" data-error hidden></p>
+      <div class="dlg-actions"><button class="btn" value="cancel" formnovalidate>Close</button><button class="btn primary" value="ok">Send</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-settings">
+    <form method="dialog" class="dlg-form wide" id="form-settings">
+      <h3>Settings</h3>
+      <p class="muted">Changes apply to every day. A change is refused if it would break a booking that already exists.</p>
+      <div class="settings-grid" id="settings-grid"></div>
+      <p class="error" data-error hidden></p>
+      <div class="dlg-actions"><button class="btn" value="cancel" formnovalidate>Close</button><button class="btn primary" value="ok">Save</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-link">
+    <form method="dialog" class="dlg-form wide">
+      <h3>Walk-in link</h3>
+      <p class="muted">The iPad QR code points here. Rotate it if ghost walk-ins appear or the link was shared outside the venue. The iPad switches to the new QR straight away, and guests mid-form get 2 minutes.</p>
+      <input class="input mono" id="link-url" readonly>
+      <div class="dlg-actions">
+        <button class="btn" value="cancel">Close</button>
+        <button class="btn" id="link-copy" type="button">Copy</button>
+        <button class="btn danger" id="link-rotate" type="button">Rotate link</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/dash/dashboard.js"></script>
+</body>
+</html>

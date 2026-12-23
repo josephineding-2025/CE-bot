@@ -1,0 +1,73 @@
+.kiosk { height: 100vh; height: 100dvh; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 2.2vmin; padding: 3vmin 4vmin; }
+.head { text-align: center; }
+.head h1 { margin: 0; font-size: clamp(40px, 8vmin, 84px); font-weight: 700; letter-spacing: 0.3em; padding-left: 0.3em; line-height: 1.1; }
+.head p { margin: 0.6vmin 0 0; font-size: clamp(13px, 2.2vmin, 22px); color: var(--brass); letter-spacing: 0.35em; padding-left: 0.35em; }
+
+.grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 3vmin; min-height: 0; }
+@media (orientation: portrait) { .grid { grid-template-columns: 1fr; } }
+
+.panel {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vmin;
+  padding: 3vmin;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.015));
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 20px 50px rgb(0 0 0 / 0.35);
+  text-align: center;
+  min-height: 0;
+  overflow: hidden;
+}
+.panel::before { content: ''; position: absolute; inset: 10px; border: 1px solid rgb(201 169 97 / 0.22); border-radius: 12px; pointer-events: none; }
+.panel h2 { margin: 0; display: flex; flex-direction: column; gap: 0.4vmin; font-weight: 600; }
+.panel h2 .zh { font-size: clamp(22px, 4vmin, 40px); color: var(--cream); }
+.panel h2 .latin { font-size: clamp(11px, 1.8vmin, 17px); color: var(--brass); letter-spacing: 0.3em; }
+
+.qr { background: #f4efe2; padding: 2.2vmin; border-radius: 14px; box-shadow: 0 0 0 4px rgb(201 169 97 / 0.35); }
+.qr img { display: block; width: min(29vmin, 340px); height: auto; aspect-ratio: 1; }
+.scan { margin: 0; font-size: clamp(16px, 2.6vmin, 26px); color: var(--cream-dim); }
+.scan .latin { font-size: 0.8em; letter-spacing: 0.2em; }
+.facts { display: grid; gap: 0.6vmin; margin: 0; font-size: clamp(14px, 2.2vmin, 22px); }
+.facts div { display: flex; gap: 1.2vmin; justify-content: center; align-items: baseline; color: var(--cream-dim); }
+.facts dt { color: var(--cream-faint); }
+.facts dd { margin: 0; color: var(--cream); font-weight: 600; }
+.facts .time { font-family: var(--font-num); font-size: 1.3em; color: var(--brass); }
+
+.closed { display: grid; gap: 1vmin; }
+.closed-zh { margin: 0; font-size: clamp(30px, 6vmin, 60px); font-weight: 700; color: var(--warn); }
+.closed-en { margin: 0; font-size: clamp(14px, 2.4vmin, 24px); color: var(--cream); }
+.closed-sub { margin: 0; color: var(--cream-dim); font-size: clamp(14px, 2.2vmin, 22px); }
+.walkin.is-closed .qr, .walkin.is-closed .scan, .walkin.is-closed .facts { display: none; }
+
+.slot-line { margin: 0; font-size: clamp(16px, 2.6vmin, 26px); color: var(--cream-dim); }
+.slot-line strong { color: var(--brass); font-family: var(--font-num); font-size: 1.4em; margin-left: 0.5em; }
+.digits { margin: 0; font-family: var(--font-num); font-weight: 700; font-size: clamp(90px, 22vmin, 230px); line-height: 1; letter-spacing: 0.12em; padding-left: 0.12em; background: var(--steel-text); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 24px rgb(47 79 152 / 0.45)); }
+.digits.dim { font-size: clamp(60px, 14vmin, 150px); background: none; color: var(--cream-dim); filter: none; }
+.hint { white-space: pre-line; margin: 0; color: var(--cream-dim); font-size: clamp(14px, 2.2vmin, 22px); }
+.closes { margin: 0; font-size: clamp(16px, 2.6vmin, 26px); color: var(--cream-dim); }
+.closes strong { color: var(--cream); font-family: var(--font-num); font-size: 1.3em; margin-left: 0.5em; }
+.closes.soon strong { color: var(--warn); }
+.wait-label { margin: 0; display: grid; gap: 0.4vmin; }
+.wait-label .zh { font-size: clamp(20px, 3.4vmin, 34px); }
+.wait-label .latin { font-size: clamp(11px, 1.8vmin, 17px); color: var(--brass); letter-spacing: 0.25em; }
+
+.band { padding: 2vmin 3vmin; border: 1px solid var(--line); border-radius: 16px; background: rgb(0 0 0 / 0.25); display: flex; align-items: center; gap: 3vmin; min-height: 11vmin; }
+.band h2 { margin: 0; display: flex; flex-direction: column; flex: none; font-weight: 600; }
+.band h2 .zh { font-size: clamp(18px, 3vmin, 30px); }
+.band h2 .latin { font-size: clamp(10px, 1.6vmin, 15px); color: var(--brass); letter-spacing: 0.25em; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1.2vmin; }
+.chips li { font-family: var(--font-num); font-weight: 700; font-size: clamp(20px, 3.6vmin, 36px); padding: 0.4vmin 1.8vmin; border-radius: 999px; border: 1px solid var(--brass-dim); color: var(--cream); background: rgb(201 169 97 / 0.1); }
+.nobody { margin: 0; color: var(--cream-faint); font-size: clamp(14px, 2.2vmin, 22px); }
+
+/* Portrait iPad: the two panels stack, so the walk-in panel puts its QR beside the text. */
+@media (orientation: portrait) {
+  .walkin { display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'h h' 'q s' 'q f'; align-content: center; align-items: center; column-gap: 4vmin; padding-inline: 6vmin; }
+  .walkin h2 { grid-area: h; }
+  .walkin .qr { grid-area: q; }
+  .walkin .scan { grid-area: s; align-self: end; }
+  .walkin .facts { grid-area: f; align-self: start; }
+  .walkin .closed { grid-column: 1 / -1; }
+  .qr img { width: min(20vh, 250px); }
+  .digits { font-size: min(22vmin, 14vh); }
+  .digits.dim { font-size: min(14vmin, 9vh); }
+}
