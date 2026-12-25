@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
 import { streamSSE } from 'hono/streaming';
+import QRCode from 'qrcode';
 import { BookingError, type Booking, type BookingService } from './bookings.ts';
 import { DEFAULT_SLOT_SETTINGS, type SlotSettings } from './slots.ts';
 import { dayOf } from './time.ts';
@@ -13,6 +14,8 @@ export interface DashboardConfig {
   cookieSecret: string;
   kioskToken: string;
   publicDir: string;
+  /** Public address of the site, for the QR codes reception hands to guests. Falls back to the address the dashboard was opened on. */
+  publicUrl?: string;
   clock?: () => number;
 }
 
@@ -66,7 +69,9 @@ const COMMANDS: Record<string, (service: BookingService, body: Body) => unknown>
   'check-in': (s, b) => s.staffCheckIn(id(b)),
   add: (s, b) => {
     const phone = typeof b.phone === 'string' ? b.phone : null;
-    s.addManual({ leaderName: text(b, 'leaderName', 50), pax: whole(b, 'pax', 1, 500), phone, admit: b.admit === true });
+    const added = s.addManual({ leaderName: text(b, 'leaderName', 50), pax: whole(b, 'pax', 1, 500), phone, admit: b.admit === true });
+    // What reception tells the guest: they are not messaged, so they need their number and slot.
+    return { id: added.id, number: added.number, name: added.leaderName, pax: added.pax, accessToken: added.accessToken, slotStart: added.slotStart, admitted: added.status === 'checked_in' };
   },
   settings: (s, b) => s.updateSettings(parseSettings(b)),
   registration: (s, b) => {
@@ -75,6 +80,7 @@ const COMMANDS: Record<string, (service: BookingService, body: Body) => unknown>
   },
   block: (s, b) => s.blockAccount(id(b)),
   unblock: (s, b) => s.unblockAccount(id(b)),
+  'start-slot': (s, b) => s.startSlot(whole(b, 'slotStart', 0, Number.MAX_SAFE_INTEGER)),
   'rotate-link': (s) => void s.rotateWalkinToken(),
   broadcast: (s, b) => ({ sent: s.broadcast(text(b, 'text', 1000)) }),
 };
@@ -159,6 +165,14 @@ export function createDashboardApp(config: DashboardConfig): Hono {
   };
 
   app.get('/api/state', (c) => c.body(payload(), 200, { 'content-type': 'application/json', 'cache-control': 'no-store' }));
+  // A QR code of one booking's own page, for reception to show a guest who has no Telegram.
+  app.get('/api/qr/:id', async (c) => {
+    const booking = service.bookingById(Number(c.req.param('id')));
+    if (!booking) return c.notFound();
+    const origin = (config.publicUrl ?? new URL(c.req.url).origin).replace(/\/$/, '');
+    const svg = await QRCode.toString(`${origin}/b/${booking.accessToken}`, { type: 'svg', margin: 0, color: { dark: '#14181a', light: '#f4efe2' } });
+    return c.body(svg, 200, { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' });
+  });
   app.get('/api/stream', (c) =>
     streamSSE(c, async (stream) => {
       const push = () => void stream.writeSSE({ event: 'state', data: payload() });

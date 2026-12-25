@@ -229,6 +229,19 @@ export function createGuestApp(config: GuestWebConfig): Hono {
 
   // ---- my booking -------------------------------------------------------------
 
+  /** For a guest we cannot message: their number, and which numbers are being let in right now. */
+  const queueCard = (b: Booking, now: number): Html => {
+    const k = service.kiosk();
+    const entering = k.nowEntering;
+    const chips = entering.map((n) => h`<li class="chip${n === b.number ? ' me' : ''}">#${n}</li>`);
+    return h`<div class="card">
+      <h2>${w.queueStatus}</h2>
+      <p class="muted">${w.nowEntering}</p>
+      ${chips.length ? h`<ul class="chips">${chips}</ul>` : h`<p>${k.nextCheckInOpensAt !== null ? w.notStarted(clockOf(k.nextCheckInOpensAt)) : w.nobodyEntering}</p>`}
+      <p class="muted">${w.noTelegramNotice}</p>
+    </div>`;
+  };
+
   const bookingPage = (b: Booking, notice?: { kind: 'ok' | 'bad' | ''; text: string }): { body: Html; refresh?: number } => {
     const now = clock();
     const s = service.settings();
@@ -241,6 +254,7 @@ export function createGuestApp(config: GuestWebConfig): Hono {
       <dt>${w.slotRow}</dt><dd class="num">${when}</dd>
       <dt>${w.paxRow}</dt><dd>${b.pax}</dd>
       <dt>${w.statusRow}</dt><dd>${w.status[status] ?? status}</dd>
+      ${status === 'pending' || status === 'booked' ? h`<dt>${w.windowRow}</dt><dd class="num">${clockOf(checkInOpensAt(b.slotStart, s))} - ${clockOf(checkInClosesAt(b.slotStart, s))}</dd>` : ''}
     </dl>`;
 
     if (expired) {
@@ -254,15 +268,19 @@ export function createGuestApp(config: GuestWebConfig): Hono {
             <h2>${w.pendingTitle}</h2>
             <p>${w.pendingBody(clockOf(b.pendingUntil ?? now))}</p>
             <a class="btn" href="${telegramLink(botUsername, b.accessToken)}">${w.openTelegram}</a>
+            ${b.source === 'walkin' ? h`<form method="post" action="/b/${b.accessToken}/no-telegram" onsubmit="return confirm('${plain(w.noTelegramConfirm)}')"><button class="linkbtn" type="submit">${w.noTelegramLink}</button></form>` : ''}
             ${summary}
           </div>`,
       };
     }
 
     const parts: Html[] = [h`<div class="card">${summary}</div>`];
+    const noTelegram = b.status === 'booked' && b.chatId === null;
+    if (noTelegram) parts.push(queueCard(b, now));
     if (b.status === 'booked') {
       const opens = checkInOpensAt(b.slotStart, s);
       const closes = checkInClosesAt(b.slotStart, s);
+      if (noTelegram && now >= opens && now < closes) parts.push(h`<p class="notice ok">${w.yourTurn}</p>`);
       if (now < opens) {
         parts.push(h`<div class="card"><p>${w.checkInOpens(clockOf(opens))}</p></div>`);
       } else if (now < closes) {
@@ -286,7 +304,7 @@ export function createGuestApp(config: GuestWebConfig): Hono {
       parts.push(h`<a class="btn" href="/book">${w.bookTitle}</a>`);
     }
     // While waiting for the check-in window, keep the page current.
-    const refresh = b.status === 'booked' && now < checkInClosesAt(b.slotStart, s) ? 30 : undefined;
+    const refresh = b.status === 'booked' && now < checkInClosesAt(b.slotStart, s) ? (noTelegram ? 10 : 30) : undefined;
     return { body: h`${head}${parts}`, ...(refresh ? { refresh } : {}) };
   };
 
@@ -310,6 +328,14 @@ export function createGuestApp(config: GuestWebConfig): Hono {
     const text =
       result.reason === 'wrong' ? errors.wrong(result.attemptsLeft) : result.reason === 'locked' ? errors.locked(result.retryInSeconds) : errors[result.reason];
     return renderBooking(c, token, { kind: 'bad', text }, 400);
+  });
+
+  app.post('/b/:token/no-telegram', (c) => {
+    const token = c.req.param('token');
+    const result = service.confirmWithoutTelegram(token);
+    if (result.ok) return c.redirect(`/b/${token}`, 303);
+    if (result.reason === 'unknown') return renderBooking(c, token);
+    return renderBooking(c, token, { kind: 'bad', text: result.reason === 'telegram_required' ? w.noTelegramOnly : w.pendingExpired }, 400);
   });
 
   app.post('/b/:token/cancel', (c) => {

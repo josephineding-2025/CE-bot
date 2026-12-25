@@ -88,7 +88,7 @@ describe('status', () => {
   });
 
   test('shows a pending offer', () => {
-    const t = setup(at('17:00'));
+    const t = setup(at('16:59'));
     const first = t.walkin(1, 10);
     t.walkin(2, 10);
     t.service.cancel(first.id);
@@ -180,7 +180,7 @@ describe('buttons on reminders', () => {
 
 describe('offers through the bot', () => {
   function queue() {
-    const t = setup(at('17:00'));
+    const t = setup(at('16:59'));
     const first = t.walkin(1, 10);
     const second = t.walkin(2, 10);
     const third = t.walkin(3, 10);

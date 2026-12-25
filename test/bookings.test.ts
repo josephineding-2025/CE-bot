@@ -77,16 +77,20 @@ describe('slot rules', () => {
       { startsAt: at('17:00'), use: { prebook: 0, other: 10 } },
       { startsAt: at('17:20'), use: none },
     ];
-    const now = at('17:00');
+    const now = at('16:59');
     assert.equal(walkinSlotFor(slots, 6, now, S), at('17:20'));
     assert.equal(walkinSlotFor(slots, 5, now, S), at('17:00'));
     assert.equal(maxWalkinPax(slots, now, S), 10);
   });
 
-  test('a slot whose check-in window has closed is no longer eligible', () => {
-    const slots: SlotUse[] = [{ startsAt: at('17:00'), use: none }];
-    assert.equal(walkinSlotFor(slots, 1, at('17:04'), S), at('17:00'));
-    assert.equal(walkinSlotFor(slots, 1, at('17:05'), S), null);
+  test('a slot that has begun, or that reception started early, is no longer eligible', () => {
+    const slots: SlotUse[] = [{ startsAt: at('17:00'), use: none }, { startsAt: at('17:20'), use: none }];
+    assert.equal(walkinSlotFor(slots, 1, at('16:59'), S), at('17:00'));
+    assert.equal(walkinSlotFor(slots, 1, at('17:00'), S), at('17:20'));
+    assert.equal(walkinSlotFor(slots, 1, at('17:04'), S), at('17:20'));
+    const started: SlotUse[] = [{ ...slots[0]!, started: true }, slots[1]!];
+    assert.equal(walkinSlotFor(started, 1, at('16:50'), S), at('17:20'));
+    assert.equal(maxWalkinPax([{ ...slots[0]!, started: true }], at('16:50'), S), 0);
   });
 
   test('slot phases follow the check-in window', () => {
@@ -186,7 +190,7 @@ describe('pre-booking', () => {
 
 describe('walk-in booking', () => {
   test('a group goes to the first slot that holds it, so a small group can pass a big one', () => {
-    const t = setup(at('17:00'));
+    const t = setup(at('16:59'));
     assert.equal(t.walkin(1, 10).slotStart, at('17:00'));
     assert.equal(t.walkin(2, 6).slotStart, at('17:20'));
     assert.equal(t.walkin(3, 5).slotStart, at('17:00'));
@@ -200,14 +204,15 @@ describe('walk-in booking', () => {
 
   test('when pre-booking is full a walk-in can take at most the 6 walk-in seats', () => {
     const t = setup();
-    t.service.updateSettings({ openTime: '17:20', closeTime: '17:40' });
-    t.prebook(1, '17:20', 3);
-    t.prebook(2, '17:20', 3);
-    t.prebook(3, '17:20', 3);
+    t.service.updateSettings({ openTime: '17:20', closeTime: '18:00' });
+    t.prebook(1, '17:40', 3);
+    t.prebook(2, '17:40', 3);
+    t.prebook(3, '17:40', 3);
     t.setNow(at('17:21'));
+    // The 17:20 slot has begun, so the walk-in pool of the 17:40 slot is all that is left.
     assert.equal(t.service.walkinOptions().maxPax, 6);
     assert.deepEqual(t.service.walkin({ leaderName: 'Seven', pax: 7 }), { ok: false, reason: 'pax', max: 6 });
-    assert.equal(t.walkin(4, 6).slotStart, at('17:20'));
+    assert.equal(t.walkin(4, 6).slotStart, at('17:40'));
     assert.deepEqual(t.service.walkinRegistration(), { kind: 'closed', reason: 'full' });
   });
 
@@ -356,7 +361,7 @@ describe('reminders and check-in', () => {
 
 describe('cancel and freed seats', () => {
   function queue() {
-    const t = setup(at('17:00'));
+    const t = setup(at('16:59'));
     const first = t.walkin(1, 10);
     const second = t.walkin(2, 10);
     const third = t.walkin(3, 10);
@@ -405,6 +410,7 @@ describe('cancel and freed seats', () => {
 
   test('an offer lapses with the slot door, and cannot be accepted late', () => {
     const { t, first } = queue();
+    t.setNow(at('17:00'));
     t.service.cancel(first.id);
     const offer = t.service.openOfferFor(2);
     assert.ok(offer);
@@ -546,7 +552,7 @@ describe('reception tools', () => {
   });
 
   test('walk-in stats count recent groups and the no-show share of decided ones', () => {
-    const t = setup(at('17:00'));
+    const t = setup(at('16:59'));
     const a = t.walkin(1, 2);
     const b = t.walkin(2, 3);
     assert.deepEqual(
@@ -558,7 +564,7 @@ describe('reception tools', () => {
     const stats = t.service.walkinStats();
     assert.equal(stats.decided, 2);
     assert.equal(stats.noShowRate, 0.5);
-    t.setNow(at('17:00') + 11 * 60_000);
+    t.setNow(at('16:59') + 11 * 60_000);
     assert.equal(t.service.walkinStats().recentGroups, 0);
   });
 });
@@ -737,5 +743,118 @@ describe('booking link in messages', () => {
     const t = withUrl('');
     assert.doesNotMatch(t.sent[0]?.text ?? '', /http/);
     assert.equal(t.service.bookingLink({ accessToken: 'x' }), null);
+  });
+});
+
+describe('holding a booking until it is confirmed', () => {
+  test('the hold is 10 minutes, but never longer than the slot allows check-in', () => {
+    const early = setup(at('15:00'));
+    const far = early.service.prebook({ slotStart: at('17:20'), leaderName: 'Far', pax: 1 });
+    assert.ok(far.ok);
+    assert.equal(far.booking.pendingUntil, at('15:10'));
+
+    const late = setup(at('17:39'));
+    const made = late.service.walkin({ leaderName: 'Late', pax: 1 });
+    assert.ok(made.ok);
+    assert.equal(made.booking.slotStart, at('17:40'));
+    // 17:39 + 10 minutes would be 17:49, but the 17:40 slot stops check-in at 17:45.
+    assert.equal(made.booking.pendingUntil, at('17:45'));
+  });
+
+  test('a walk-in who confirms too late for the slot is released rather than left to miss the door', () => {
+    const t = setup(at('17:39'));
+    const made = t.service.walkin({ leaderName: 'Late', pax: 1 });
+    assert.ok(made.ok);
+    t.setNow(at('17:46'));
+    assert.deepEqual(t.service.linkTelegram(made.booking.accessToken, 1), { ok: false, reason: 'expired' });
+    t.service.tick();
+    assert.equal(t.service.bookingById(made.booking.id)?.status, 'released');
+  });
+});
+
+describe('a walk-in without Telegram', () => {
+  test('confirms on its own, takes a number, and gets no messages', () => {
+    const t = setup(at('16:59'));
+    const made = t.service.walkin({ leaderName: 'No phone', pax: 2 });
+    assert.ok(made.ok);
+    const result = t.service.confirmWithoutTelegram(made.booking.accessToken);
+    assert.ok(result.ok);
+    assert.equal(result.booking.status, 'booked');
+    assert.equal(result.booking.number, 1);
+    assert.equal(result.booking.chatId, null);
+    t.setNow(at('17:16'));
+    t.service.tick();
+    assert.equal(t.sent.length, 0);
+  });
+
+  test('can still check in with the slot code, and is a silent no-show if they never do', () => {
+    const t = setup(at('16:59'));
+    const a = t.service.walkin({ leaderName: 'A', pax: 1 });
+    const b = t.service.walkin({ leaderName: 'B', pax: 1 });
+    assert.ok(a.ok && b.ok);
+    t.service.confirmWithoutTelegram(a.booking.accessToken);
+    t.service.confirmWithoutTelegram(b.booking.accessToken);
+    t.setNow(at('17:02'));
+    assert.deepEqual(t.service.checkIn(a.booking.id, t.service.codeFor(a.booking.slotStart)), { ok: true });
+    t.setNow(at('17:06'));
+    t.service.tick();
+    assert.equal(t.service.bookingById(b.booking.id)?.status, 'no_show');
+    assert.equal(t.sent.length, 0);
+  });
+
+  test('is for walk-ins only, and only while the booking is held', () => {
+    const t = setup(at('15:00'));
+    const pre = t.service.prebook({ slotStart: at('17:20'), leaderName: 'Pre', pax: 1 });
+    assert.ok(pre.ok);
+    assert.deepEqual(t.service.confirmWithoutTelegram(pre.booking.accessToken), { ok: false, reason: 'telegram_required' });
+    assert.deepEqual(t.service.confirmWithoutTelegram('nope'), { ok: false, reason: 'unknown' });
+    const walk = t.service.walkin({ leaderName: 'Walk', pax: 1 });
+    assert.ok(walk.ok);
+    t.setNow(at('15:11'));
+    assert.deepEqual(t.service.confirmWithoutTelegram(walk.booking.accessToken), { ok: false, reason: 'expired' });
+  });
+
+  test('confirming twice is harmless', () => {
+    const t = setup(at('17:00'));
+    const made = t.service.walkin({ leaderName: 'Twice', pax: 1 });
+    assert.ok(made.ok);
+    const first = t.service.confirmWithoutTelegram(made.booking.accessToken);
+    const second = t.service.confirmWithoutTelegram(made.booking.accessToken);
+    assert.ok(first.ok && second.ok);
+    assert.equal(second.booking.number, 1);
+  });
+});
+
+describe('walk-ins and slots that have begun', () => {
+  test('a walk-in at 17:24 goes to 17:40, not to the 17:20 slot that is already running', () => {
+    const t = setup(at('17:24'));
+    assert.equal(t.service.walkinOptions().estimate, at('17:40'));
+    assert.equal(t.walkin(1, 2).slotStart, at('17:40'));
+  });
+
+  test('reception can start a slot early, and walk-ins then skip it', () => {
+    const t = setup(at('17:10'));
+    assert.equal(t.service.walkinOptions().estimate, at('17:20'));
+    t.service.startSlot(at('17:20'));
+    assert.equal(t.slot('17:20').started, true);
+    assert.equal(t.service.walkinOptions().estimate, at('17:40'));
+    assert.equal(t.walkin(1, 2).slotStart, at('17:40'));
+  });
+
+  test('a slot cannot be started twice, after its time, or when it does not exist', () => {
+    const t = setup(at('17:10'));
+    t.service.startSlot(at('17:20'));
+    assert.throws(() => t.service.startSlot(at('17:20')), BookingError);
+    assert.throws(() => t.service.startSlot(at('17:00')), BookingError);
+    assert.throws(() => t.service.startSlot(at('17:05')), BookingError);
+  });
+
+  test('guests already booked in a started slot can still check in', () => {
+    const t = setup(at('15:00'));
+    const b = t.prebook(1, '17:20', 2);
+    t.setNow(at('17:10'));
+    t.service.startSlot(at('17:20'));
+    t.setNow(at('17:16'));
+    assert.deepEqual(t.service.checkIn(b.id, t.service.codeFor(at('17:20'))), { ok: true });
   });
 });

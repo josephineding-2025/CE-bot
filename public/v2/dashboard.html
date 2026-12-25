@@ -69,6 +69,26 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-added">
+    <div class="dlg-form added">
+      <h3>Booking added</h3>
+      <div class="added-number num" id="added-number"></div>
+      <div class="added-who" id="added-who"></div>
+      <dl class="added-facts">
+        <dt>Slot</dt><dd class="num" id="added-slot"></dd>
+        <dt>Status</dt><dd id="added-status"></dd>
+      </dl>
+      <p class="muted" id="added-note"></p>
+      <div class="qr-box"><img id="added-qr" alt="QR code of the guest's booking page" width="200" height="200"></div>
+      <p class="muted small-note">The guest can scan this to follow their queue number and the numbers entering. It also works for checking in with the code.</p>
+      <input class="input mono" id="added-link" readonly>
+      <div class="dlg-actions">
+        <button class="btn" id="added-copy" type="button">Copy link</button>
+        <button class="btn primary" id="added-done" type="button">Done</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="dlg-broadcast">
     <form method="dialog" class="dlg-form" id="form-broadcast">
       <h3>Broadcast</h3>

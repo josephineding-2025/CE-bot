@@ -40,7 +40,8 @@ One Telegram account can hold several bookings, on the same day or on different 
 **Pre-booked (online, from the social media link)**
 1. The guest opens the booking page. It lists every slot with the pre-book seats left, for example "17:40, 6 left". A slot that is full, or whose cutoff (`T-80`) has passed, cannot be picked.
 2. The guest enters a leader name and pax, and optionally a phone number. Pax is limited as described under "Group size" below.
-3. The guest taps "Open Telegram" to link their chat. **The booking is confirmed only after the Telegram link is made**, because reminders need it. Until then the booking holds its seats for 10 minutes, and is released if the guest does not link in time.
+3. The guest taps "Open Telegram" to link their chat. **The booking is confirmed only after the Telegram link is made**, because reminders need it. Until then the booking holds its seats for 10 minutes, and is released if the guest does not link in time. The hold never runs past the slot's check-in close (`T+5`), so a late walk-in booking gets a shorter hold, and the page shows the exact deadline.
+   - **Walk-in without Telegram**: on the unconfirmed page a walk-in guest has a small "Don't have access to Telegram?" choice. It confirms the booking without Telegram. The guest gets a number and a slot but no messages, so their booking page shows their number, the estimated slot and the numbers now entering (refreshing every 10 seconds), tells them to watch the reception screen, and shows the check-in form when their slot opens. Pre-bookings cannot skip Telegram. These guests cannot be flagged or blocked, since there is no account behind them.
 
 **Walk-in (at the venue)**
 1. The guest scans the QR on the reception iPad. The QR opens the walk-in link (see "Walk-in link" below).
@@ -56,7 +57,8 @@ One Telegram account can hold several bookings, on the same day or on different 
 - **Reception**: manual entry accepts any pax.
 
 **Assigning a walk-in to a slot.** The group goes to the closest eligible slot whose open capacity holds the whole group.
-- A slot is eligible while its check-in window has not closed. If the guest books inside a slot's check-in window, they check in right away.
+- A slot is eligible only while it has not begun. It has begun once the clock reaches its start `T`, or earlier if reception pressed **Start now** on it in the dashboard. A walk-in at 17:24 therefore gets the 17:40 slot, not the 17:20 slot that is already running. A walk-in booked in the check-in window before `T` (from `T-5`) checks in right away.
+- **Start now**: reception can start an upcoming slot early, for example when the room is full and the group is already inside. The slot stops taking walk-ins at once. Guests already booked in it can still check in until `T+5`.
 - Example: pre-booking is full and the group is 6 pax. It goes to the closest slot with all 6 walk-in seats free.
 - Example: the group is 2 pax. It goes to the closest slot with 2 seats open, which may be a partly filled slot earlier than that.
 - The queue number `#N` follows booking time. The slot is first-fit, so a small group can land in an earlier slot than a larger group that booked before it.
@@ -109,7 +111,7 @@ Example for the 17:40 slot:
 A pre-booked guest who arrives early and wants to go in sooner is not moved. Staff tell them to:
 
 1. Cancel their pre-booking.
-2. Scan the walk-in QR and book the earliest available slot. If the current slot is still inside its check-in window and has open capacity, they walk straight in.
+2. Scan the walk-in QR and book the earliest available slot. If the next slot has not begun and has open capacity, they get it, and walk straight in once its check-in window opens.
 
 ## 7. Cancel, no-show and restore
 
@@ -166,6 +168,7 @@ The kiosk is a page opened full screen on an iPad at reception. It updates live,
 - **Check-in monitor**: for the slot in its window, who has checked in and who has not, with live counts.
 - **Walk-in link**: the "Rotate walk-in link" button, walk-ins booked in the last 10 minutes and the walk-in no-show rate.
 - **Actions**: add a manual booking, cancel, mark no-show, restore, admit at the door, block or unblock an account, broadcast, open or close registration.
+- **Add booking**: after reception adds a guest, a box shows their number, slot and a QR code of their booking page, with the link to copy. Added guests are listed in the walk-in queue panel, tagged "added by reception". They get no messages: reception tells them their number and slot, or they scan the QR to follow their status.
 - **Flagged accounts**: accounts at the strike limit and every blocked account, with a breakdown of their strikes.
 - **Settings**: slot length, seats, pre-book split, cutoff, open and close times.
 - **Event log**: an append-only timeline, as in v1.

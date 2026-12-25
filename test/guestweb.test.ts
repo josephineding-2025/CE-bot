@@ -242,3 +242,65 @@ describe('bilingual pages', () => {
     assert.match(page, /confirm\('确定取消这个预约吗\?取消后将失去你的位置。 \/ Cancel this booking\?/);
   });
 });
+
+describe('walk-in without Telegram', () => {
+  async function walkinPending(t: ReturnType<typeof setup>) {
+    const page = await t.app.request(`/w/${t.service.walkinToken()}`);
+    const res = await t.post('/walkin', { name: 'Ali', pax: '2', phone: '' }, cookieOf(page));
+    return tokenOf(res);
+  }
+
+  test('the unconfirmed page offers the small no-Telegram choice for walk-ins only', async () => {
+    const t = setup(at('17:30'));
+    const walk = await (await t.app.request(`/b/${await walkinPending(t)}`)).text();
+    assert.match(walk, /Don't have access to Telegram\?|Don&#39;t have access to Telegram\?/);
+    assert.match(walk, /没有 Telegram/);
+    const pre = await t.post(`/book/${at('18:20')}`, { name: 'Mei', pax: '1', phone: '' });
+    const prePage = await (await t.app.request(pre.headers.get('location') ?? '')).text();
+    assert.doesNotMatch(prePage, /no-telegram/);
+  });
+
+  test('confirming shows their number, slot and who is entering, and tells them to watch', async () => {
+    const t = setup(at('17:30'));
+    const token = await walkinPending(t);
+    const res = await t.post(`/b/${token}/no-telegram`, {});
+    assert.equal(res.status, 303);
+    const page = await (await t.app.request(`/b/${token}`)).text();
+    assert.match(page, /Booking #1/);
+    assert.match(page, /Queue status/);
+    assert.match(page, /排队情况/);
+    assert.match(page, /cannot message you/);
+    assert.match(page, /http-equiv="refresh" content="10"/);
+  });
+
+  test('during their check-in window the page lists the numbers entering and says it is their turn', async () => {
+    const t = setup(at('17:30'));
+    const token = await walkinPending(t);
+    await t.post(`/b/${token}/no-telegram`, {});
+    const booking = t.service.bookingByToken(token);
+    assert.ok(booking);
+    t.setNow(booking.slotStart - 2 * 60_000);
+    const page = await (await t.app.request(`/b/${token}`)).text();
+    assert.match(page, /chip me">#1/);
+    assert.match(page, /It is your turn/);
+    assert.match(page, /name="code"/);
+  });
+
+  test('a pre-booking cannot skip Telegram', async () => {
+    const t = setup();
+    const pre = await t.post(`/book/${at('17:20')}`, { name: 'Mei', pax: '1', phone: '' });
+    const token = tokenOf(pre);
+    const res = await t.post(`/b/${token}/no-telegram`, {});
+    assert.equal(res.status, 400);
+    assert.match(await res.text(), /only for walk-in/);
+    assert.equal(t.service.bookingByToken(token)?.status, 'pending');
+  });
+
+  test('the unconfirmed page shows the check-in window and a deadline that fits the slot', async () => {
+    const t = setup(at('17:39'));
+    const token = await walkinPending(t);
+    const page = await (await t.app.request(`/b/${token}`)).text();
+    assert.match(page, /17:35 - 17:45/);
+    assert.match(page, /by 17:45/);
+  });
+});

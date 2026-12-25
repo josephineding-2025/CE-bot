@@ -205,6 +205,8 @@ function renderDetail() {
         `<span>Still waiting <strong>${waiting}</strong></span>`,
         `<span>Open seats <strong>${slot.openCapacity}</strong></span>`,
         slot.code ? `<span>Code <strong>${esc(slot.code)}</strong></span>` : '',
+        slot.started ? '<span>Started early, no more walk-ins</span>' : '',
+        now() < slot.startsAt && !slot.started ? `<button class="btn small" data-act="start-slot" data-slot-start="${slot.startsAt}" type="button">Start now</button>` : '',
       ].join('');
     }
   }
@@ -218,7 +220,7 @@ function renderQueue() {
   const standby = new Set(state.standby);
   const offers = new Map(state.offers.map((o) => [o.bookingId, o]));
   const waiting = state.bookings
-    .filter((b) => b.source === 'walkin' && b.status === 'booked' && b.slotStart + state.settings.slotMinutes * MIN > now())
+    .filter((b) => (b.source === 'walkin' || b.source === 'manual') && b.status === 'booked' && b.slotStart + state.settings.slotMinutes * MIN > now())
     .sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
   $('queue-count').textContent = waiting.length ? plural(waiting.length, 'group') : '';
   $('queue').innerHTML = waiting.length
@@ -228,7 +230,7 @@ function renderQueue() {
           const left = offer ? Math.max(0, Math.ceil((offer.expiresAt - now()) / MIN)) : 0;
           return `<li>
             <span class="n">#${b.number}</span>
-            <span>${esc(b.leaderName)} <span class="meta">${b.pax} pax${standby.has(b.id) ? ' <span class="tag standby">standby</span>' : ''}${b.hasTelegram ? '' : ' <span class="tag notg">no Telegram</span>'}</span></span>
+            <span>${esc(b.leaderName)} <span class="meta">${b.pax} pax${b.source === 'manual' ? ' <span class="tag src-manual">added by reception</span>' : ''}${standby.has(b.id) ? ' <span class="tag standby">standby</span>' : ''}${b.hasTelegram ? '' : ' <span class="tag notg">no Telegram</span>'}</span></span>
             <span class="est num">${time(b.slotStart)}</span>
             ${offer ? `<span class="offer">Offered ${time(offer.slotStart)}, ${left} min to answer</span>` : ''}
           </li>`;
@@ -295,11 +297,27 @@ function wireForm(id, name, body, success) {
     error.hidden = true;
     form.closest('dialog').close();
     form.reset();
-    toast(typeof success === 'function' ? success(out.result) : success);
+    const message = typeof success === 'function' ? success(out.result) : success;
+    if (message) toast(message);
   });
 }
 
-wireForm('form-add', 'add', (f) => ({ leaderName: f.get('leaderName'), pax: Number(f.get('pax')), phone: f.get('phone') || null, admit: f.get('admit') === 'on' }), 'Booking added');
+wireForm('form-add', 'add', (f) => ({ leaderName: f.get('leaderName'), pax: Number(f.get('pax')), phone: f.get('phone') || null, admit: f.get('admit') === 'on' }), showAdded);
+
+function showAdded(added) {
+  const link = `${location.origin}/b/${added.accessToken}`;
+  $('added-number').textContent = `#${added.number}`;
+  $('added-who').textContent = `${added.name}, ${plural(added.pax, 'person')}`;
+  $('added-slot').textContent = time(added.slotStart);
+  $('added-status').textContent = added.admitted ? 'Checked in, admitted now' : 'Waiting';
+  $('added-note').textContent = added.admitted
+    ? 'This guest is already checked in. No message is sent.'
+    : `No message is sent to this guest. Tell them #${added.number} and ${time(added.slotStart)}, and to watch the numbers on the reception screen. Reception checks them in at the door.`;
+  $('added-qr').src = `/api/qr/${added.id}?v=${Date.now()}`;
+  $('added-link').value = link;
+  $('dlg-added').showModal();
+  return null;
+}
 wireForm('form-broadcast', 'broadcast', (f) => ({ text: f.get('text') }), (r) => `Sent to ${plural(r.sent, 'group')}`);
 wireForm('form-settings', 'settings', (f) => Object.fromEntries([...f.entries()]), 'Settings saved');
 
@@ -315,6 +333,7 @@ document.addEventListener('click', async (event) => {
     $('search').value = '';
     return render();
   }
+  if (target.dataset.act === 'start-slot') return command('start-slot', { slotStart: Number(target.dataset.slotStart) }, 'Slot started');
   if (target.dataset.open) return openDialog(target.dataset.open);
   if (target.dataset.confirm) {
     const key = target.dataset.confirm;
@@ -336,6 +355,11 @@ $('search').addEventListener('input', (event) => {
 });
 $('sw-walkin').addEventListener('click', () => command('registration', { kind: 'walkin', open: state.registration.walkinPaused }, state.registration.walkinPaused ? 'Walk-in opened' : 'Walk-in paused'));
 $('sw-prebook').addEventListener('click', () => command('registration', { kind: 'prebook', open: !state.registration.prebook }, state.registration.prebook ? 'Pre-booking closed' : 'Pre-booking opened'));
+$('added-done').addEventListener('click', () => $('dlg-added').close());
+$('added-copy').addEventListener('click', async () => {
+  await navigator.clipboard?.writeText($('added-link').value).catch(() => {});
+  toast('Link copied');
+});
 $('link-copy').addEventListener('click', async () => {
   await navigator.clipboard?.writeText($('link-url').value).catch(() => {});
   toast('Link copied');

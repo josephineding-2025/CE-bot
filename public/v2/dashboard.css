@@ -145,3 +145,15 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .login h1 { margin: 0; font-size: 44px; letter-spacing: 0.25em; padding-left: 0.25em; }
 .login .sub { margin: 0 0 12px; color: var(--brass); font-size: 12px; letter-spacing: 0.3em; }
 .login form { display: grid; gap: 12px; text-align: left; }
+
+/* "Booking added" box: what reception tells or shows a guest without Telegram */
+.added { text-align: center; }
+.added-number { font-family: var(--font-num); font-size: 72px; font-weight: 700; line-height: 1; background: var(--steel-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.added-who { font-size: 18px; font-weight: 600; }
+.added-facts { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 4px 16px; margin: 0; }
+.added-facts dt { color: var(--cream-dim); text-align: right; }
+.added-facts dd { margin: 0; text-align: left; font-weight: 600; }
+.qr-box { justify-self: center; background: #f4efe2; padding: 12px; border-radius: 12px; box-shadow: 0 0 0 3px rgb(201 169 97 / 0.35); }
+.qr-box img { display: block; width: 200px; height: 200px; }
+.small-note { font-size: 12px; margin: 0; }
+.added .muted { margin: 0; }

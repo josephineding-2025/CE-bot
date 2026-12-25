@@ -82,6 +82,10 @@ export type LinkResult =
   | { ok: true; booking: Booking }
   | { ok: false; reason: 'unknown' | 'expired' | 'blocked' };
 
+export type NoTelegramResult =
+  | { ok: true; booking: Booking }
+  | { ok: false; reason: 'unknown' | 'expired' | 'telegram_required' };
+
 export type CheckInResult =
   | { ok: true }
   | { ok: false; reason: 'not_found' | 'status' | 'window' | 'wrong' | 'locked'; attemptsLeft?: number; retryInSeconds?: number };
@@ -105,6 +109,8 @@ export interface SlotView {
   openCapacity: number;
   bookedPax: number;
   checkedInPax: number;
+  /** Reception started this slot ahead of its time. */
+  started: boolean;
 }
 
 export type StrikeKind = 'no_show' | 'late_cancel' | 'no_reconfirm';
@@ -188,6 +194,10 @@ CREATE TABLE IF NOT EXISTS strikes (
   UNIQUE (booking_id, kind)
 );
 CREATE INDEX IF NOT EXISTS strikes_chat ON strikes (chat_id);
+CREATE TABLE IF NOT EXISTS slot_starts (
+  slot_start INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS blocks (
   chat_id INTEGER PRIMARY KEY,
   at INTEGER NOT NULL
@@ -409,7 +419,7 @@ export class BookingService {
     const day = dayOf(now);
     const starts = slotStarts(day, s);
     const last = starts.at(-1);
-    if (last === undefined || now >= checkInClosesAt(last, s)) return { kind: 'closed', reason: 'after_hours' };
+    if (last === undefined || now >= last) return { kind: 'closed', reason: 'after_hours' };
     if (now < atClock(day, s.openTime)) return { kind: 'closed', reason: 'before_hours' };
     if (maxWalkinPax(this.slotUses(day, now), now, s) < 1) return { kind: 'closed', reason: 'full' };
     return { kind: 'open' };
@@ -467,7 +477,23 @@ export class BookingService {
 
   private slotUses(day: string, now: number): SlotUse[] {
     const use = this.seatUse(day, now);
-    return slotStarts(day, this.settings()).map((startsAt) => ({ startsAt, use: use.get(startsAt) ?? NO_USE }));
+    const started = new Set(this.db.prepare('SELECT slot_start FROM slot_starts').all().map((r) => Number(r.slot_start)));
+    return slotStarts(day, this.settings()).map((startsAt) => ({ startsAt, use: use.get(startsAt) ?? NO_USE, started: started.has(startsAt) }));
+  }
+
+  /**
+   * Reception starts a slot before its time. From then on walk-ins are placed in a later slot.
+   * Guests already booked can still check in until the window closes.
+   */
+  startSlot(slotStart: number): void {
+    this.run(() => {
+      const now = this.clock();
+      const slot = this.slotUses(dayOf(now), now).find((u) => u.startsAt === slotStart);
+      if (!slot) throw new BookingError('No such slot today');
+      if (slot.started || now >= slotStart) throw new BookingError('This slot has already begun');
+      this.db.prepare('INSERT INTO slot_starts (slot_start, at) VALUES (?, ?)').run(slotStart, now);
+      this.log('started', `${clockOf(slotStart)} slot started early`, now);
+    });
   }
 
   slots(day = dayOf(this.clock())): SlotView[] {
@@ -476,7 +502,7 @@ export class BookingService {
     const rows = this.db
       .prepare("SELECT slot_start, status, SUM(pax) AS pax FROM bookings WHERE day = ? AND status IN ('booked', 'checked_in') GROUP BY slot_start, status")
       .all(day);
-    return this.slotUses(day, now).map(({ startsAt, use }) => {
+    return this.slotUses(day, now).map(({ startsAt, use, started }) => {
       const pax = (status: string) => rows.filter((r) => Number(r.slot_start) === startsAt && r.status === status).reduce((sum, r) => sum + Number(r.pax), 0);
       return {
         startsAt,
@@ -486,6 +512,7 @@ export class BookingService {
         openCapacity: openCapacity(use, startsAt, now, s),
         bookedPax: pax('booked') + pax('checked_in'),
         checkedInPax: pax('checked_in'),
+        started: Boolean(started),
       };
     });
   }
@@ -580,7 +607,8 @@ export class BookingService {
         fields.chatId ?? null,
         fields.status,
         randomBytes(16).toString('base64url'),
-        confirmed ? null : fields.now + PENDING_MINUTES * MINUTE,
+        // The hold never outlasts the slot's check-in window: confirming after the door closes would be pointless.
+        confirmed ? null : Math.min(fields.now + PENDING_MINUTES * MINUTE, checkInClosesAt(fields.slotStart, this.settings())),
         fields.now,
       );
     return this.booking(Number(result.lastInsertRowid));
@@ -676,6 +704,27 @@ export class BookingService {
       const link = this.bookingLink(booking);
       this.notify(chatId, booking.source === 'prebook' ? bt.confirmedPrebook(number, slot, link) : bt.confirmedWalkin(number, slot, link), this.linkButtons(link));
       this.log('booked', `${label(booking)} ${booking.source} at ${clockOf(booking.slotStart)}`, now);
+      return { ok: true, booking };
+    });
+  }
+
+  /**
+   * A walk-in who cannot use Telegram confirms from their booking page instead. They get a number and a slot, but no
+   * messages, so they follow their status on that page. Pre-bookings must still use Telegram.
+   */
+  confirmWithoutTelegram(token: string): NoTelegramResult {
+    return this.run(() => {
+      const now = this.clock();
+      const found = this.bookingByToken(token);
+      if (!found) return { ok: false, reason: 'unknown' };
+      if (found.status === 'booked' && found.chatId === null && found.source === 'walkin') return { ok: true, booking: found };
+      if (found.status !== 'pending') return { ok: false, reason: 'expired' };
+      if (found.pendingUntil === null || found.pendingUntil <= now) return { ok: false, reason: 'expired' };
+      if (found.source !== 'walkin') return { ok: false, reason: 'telegram_required' };
+      const number = this.nextNumber(found.day);
+      this.db.prepare("UPDATE bookings SET status = 'booked', number = ?, pending_until = NULL WHERE id = ?").run(number, found.id);
+      const booking = this.booking(found.id);
+      this.log('booked', `${label(booking)} walkin at ${clockOf(booking.slotStart)} (no Telegram)`, now);
       return { ok: true, booking };
     });
   }

@@ -44,7 +44,7 @@ const kioskToken = secret(db, 'kiosk_token', process.env.KIOSK_TOKEN, 12);
 app.route('/', createKioskApp({ service, kioskToken, publicDir, publicUrl }));
 
 const password = secret(db, 'dashboard_password', process.env.DASHBOARD_PASSWORD, 9);
-app.route('/', createDashboardApp({ service, password, kioskToken, publicDir, cookieSecret }));
+app.route('/', createDashboardApp({ service, password, kioskToken, publicDir, cookieSecret, publicUrl }));
 
 serve({ fetch: app.fetch, hostname, port }, () => {
   const base = `http://${hostname === '0.0.0.0' ? 'localhost' : hostname}:${port}`;

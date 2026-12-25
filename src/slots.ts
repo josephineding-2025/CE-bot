@@ -55,6 +55,8 @@ export const NO_USE: SeatUse = { prebook: 0, other: 0 };
 export interface SlotUse {
   startsAt: number;
   use: SeatUse;
+  /** Reception pressed Start before the clock reached the slot. */
+  started?: boolean;
 }
 
 export const walkinSeats = (s: SlotSettings): number => s.seatsPerSlot - s.prebookSeats;
@@ -95,22 +97,22 @@ export function openCapacity(use: SeatUse, start: number, now: number, s: SlotSe
   return Math.min(free, Math.max(0, walkinSeats(s) - use.other));
 }
 
-/** A walk-in can be placed in a slot until its check-in window closes. */
-export const walkinEligible = (start: number, now: number, s: SlotSettings): boolean => now < checkInClosesAt(start, s);
+/** A walk-in can only be placed in a slot that has not begun: not yet on the clock and not started early by reception. */
+export const walkinEligible = (start: number, now: number, started = false): boolean => !started && now < start;
 
 /** Largest group a walk-in can book right now: the roomiest eligible slot, capped by the per-group limit. */
 export function maxWalkinPax(slots: readonly SlotUse[], now: number, s: SlotSettings): number {
   let best = 0;
-  for (const { startsAt, use } of slots) {
-    if (walkinEligible(startsAt, now, s)) best = Math.max(best, openCapacity(use, startsAt, now, s));
+  for (const { startsAt, use, started } of slots) {
+    if (walkinEligible(startsAt, now, started)) best = Math.max(best, openCapacity(use, startsAt, now, s));
   }
   return Math.min(best, s.maxWalkinPax);
 }
 
 /** First fit: the closest eligible slot whose open capacity holds the whole group. */
 export function walkinSlotFor(slots: readonly SlotUse[], pax: number, now: number, s: SlotSettings): number | null {
-  for (const { startsAt, use } of slots) {
-    if (walkinEligible(startsAt, now, s) && openCapacity(use, startsAt, now, s) >= pax) return startsAt;
+  for (const { startsAt, use, started } of slots) {
+    if (walkinEligible(startsAt, now, started) && openCapacity(use, startsAt, now, s) >= pax) return startsAt;
   }
   return null;
 }

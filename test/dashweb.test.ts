@@ -140,6 +140,16 @@ describe('dashboard commands', () => {
     assert.equal((await t.call(cookie, 'settings', { slotMinutes: 'abc' })).status, 400);
   });
 
+  test('start-slot closes an upcoming slot to walk-ins, and refuses one that has begun', async () => {
+    const t = setup(at('17:10'));
+    const cookie = await t.login();
+    assert.equal((await t.call(cookie, 'start-slot', { slotStart: at('17:20') })).status, 200);
+    const slots = (await t.state(cookie)).slots as { startsAt: number; started: boolean }[];
+    assert.equal(slots.find((s) => s.startsAt === at('17:20'))?.started, true);
+    assert.equal((await t.call(cookie, 'start-slot', { slotStart: at('17:20') })).status, 400);
+    assert.equal((await t.call(cookie, 'start-slot', { slotStart: at('17:00') })).status, 400);
+  });
+
   test('rotating the link replaces the walk-in path', async () => {
     const t = setup();
     const cookie = await t.login();
@@ -201,5 +211,39 @@ describe('account flags on the dashboard', () => {
     const res = await t.call(cookie, 'block', { id: state.bookings[0].id });
     assert.equal(res.status, 400);
     assert.match(res.json.error, /no Telegram/);
+  });
+});
+
+describe('adding a booking from the dashboard', () => {
+  test('the answer carries what reception must tell the guest, and a QR of their page', async () => {
+    const t = setup(at('17:00'));
+    const cookie = await t.login();
+    const res = await t.call(cookie, 'add', { leaderName: 'Auntie Lim', pax: 3, phone: null, admit: false });
+    assert.equal(res.status, 200);
+    const added = res.json.result;
+    assert.equal(added.number, 1);
+    assert.equal(added.name, 'Auntie Lim');
+    assert.equal(added.admitted, false);
+    assert.equal(typeof added.slotStart, 'number');
+    assert.equal(t.service.bookingByToken(added.accessToken)?.id, added.id);
+
+    const qr = await t.app.request(`/api/qr/${added.id}`, { headers: { cookie } });
+    assert.equal(qr.status, 200);
+    assert.equal(qr.headers.get('content-type'), 'image/svg+xml');
+    assert.match(await qr.text(), /<svg/);
+  });
+
+  test('admit now says the guest is already in', async () => {
+    const t = setup(at('17:16'));
+    const cookie = await t.login();
+    const res = await t.call(cookie, 'add', { leaderName: 'Walk', pax: 1, phone: null, admit: true });
+    assert.equal(res.json.result.admitted, true);
+  });
+
+  test('the QR needs the password and a real booking', async () => {
+    const t = setup(at('17:00'));
+    assert.equal((await t.app.request('/api/qr/1')).status, 401);
+    const cookie = await t.login();
+    assert.equal((await t.app.request('/api/qr/999', { headers: { cookie } })).status, 404);
   });
 });
